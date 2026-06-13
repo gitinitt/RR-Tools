@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RR Calculator</title>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <style>
+        :root { --b: #121212; --c: #FAF6EE; --w: #FFFFFF; --g: #27AE60; --r: #EB5757; }
+        body { background: var(--c); color: var(--b); font-family: 'Share Tech Mono', monospace; padding: 15px; max-width: 500px; margin: 0 auto; }
+        .pixel-title { font-family: 'Press Start 2P', cursive; font-size: 11px; text-align: center; color: #D4AF37; margin-bottom: 15px; }
+        .box { background: var(--w); border: 4px solid var(--b); box-shadow: 4px 4px 0px var(--b); padding: 15px; margin-bottom: 15px; }
+        .inset { background: #F4F0E6; border: 4px solid var(--b); box-shadow: inset 2px 2px 0px rgba(0,0,0,0.1); padding: 10px; margin-bottom: 15px; }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+        label { font-size: 11px; font-weight: bold; text-transform: uppercase; display: block; margin-bottom: 3px; }
+        input, select { border: 4px solid var(--b); width: 100%; padding: 6px; outline: none; font-family: 'Share Tech Mono', monospace; font-size: 15px; box-sizing: border-box; }
+        .btn { font-family: 'Press Start 2P', cursive; font-size: 10px; padding: 10px; border: 4px solid var(--b); box-shadow: 3px 3px 0px var(--b); width: 100%; cursor: pointer; text-transform: uppercase; background: #F2C94C; }
+        .btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0px var(--b); }
+        .result { display: flex; justify-content: space-between; padding: 6px; border-bottom: 2px dashed #ccc; font-size: 14px; }
+    </style>
+</head>
+<body>
+
+    <div class="box">
+        <div class="pixel-title">🪙 GOLD RISK CALC</div>
+        
+        <div class="grid">
+            <div>
+                <label>Capital ($)</label>
+                <input type="number" id="capital" value="1000" min="500">
+            </div>
+            <div>
+                <label>Leverage</label>
+                <select id="leverage">
+                    <option value="100">1:100</option>
+                    <option value="500" selected>1:500</option>
+                    <option value="1000">1:1000</option>
+                    <option value="999999">Unlimited</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="grid">
+            <div>
+                <label>Direction</label>
+                <select id="dir">
+                    <option value="BUY">BUY</option>
+                    <option value="SELL">SELL</option>
+                </select>
+            </div>
+            <div>
+                <label>Lots (Standard)</label>
+                <input type="number" id="lots" value="0.1" step="0.01">
+            </div>
+        </div>
+
+        <div class="grid">
+            <div>
+                <label>Entry ($)</label>
+                <input type="number" id="entry" value="2300">
+            </div>
+            <div>
+                <label>Stop Loss ($)</label>
+                <input type="number" id="sl" value="2290">
+            </div>
+        </div>
+
+        <div style="margin-bottom: 15px;">
+            <label>Take Profit ($)</label>
+            <input type="number" id="tp" value="2320">
+        </div>
+
+        <button class="btn" onclick="calc()">Calculate ⚡</button>
+    </div>
+
+    <div class="box" id="results" style="display:none;">
+        <div class="pixel-title" style="color:var(--b)">📊 STATS REPORT</div>
+        <div class="inset" id="summary" style="text-align:center; font-weight:bold; font-size:16px;">R:R Ratio: 1:0.00</div>
+        <div class="result" style="color:var(--r)"><span>Total Risk Loss:</span> <strong id="res-risk">$0.00</strong></div>
+        <div class="result" style="color:var(--g)"><span>Total Reward Profit:</span> <strong id="res-reward">$0.00</strong></div>
+        <div class="result"><span>Risk % of Capital:</span> <strong id="res-pct">0.00%</strong></div>
+        <div class="result"><span>Margin Required:</span> <strong id="res-margin" style="color:var(--b)">$0.00</strong></div>
+    </div>
+
+    <script>
+        function calc() {
+            const cap = parseFloat(document.getElementById('capital').value);
+            if (isNaN(cap) || cap < 500) {
+                alert("Capital must be at least $500!");
+                return;
+            }
+
+            const lev = parseFloat(document.getElementById('leverage').value);
+            const dir = document.getElementById('dir').value;
+            const lots = parseFloat(document.getElementById('lots').value);
+            const entry = parseFloat(document.getElementById('entry').value);
+            const sl = parseFloat(document.getElementById('sl').value);
+            const tp = parseFloat(document.getElementById('tp').value);
+
+            let riskPoints = dir === "BUY" ? entry - sl : sl - entry;
+            let rewardPoints = dir === "BUY" ? tp - entry : entry - tp;
+
+            // XAUUSD Standard Lot = 100 oz
+            const riskVal = Math.max(0, riskPoints * lots * 100);
+            const rewardVal = Math.max(0, rewardPoints * lots * 100);
+            const margin = lev >= 999999 ? 0.01 : (lots * 100 * entry) / lev;
+
+            const ratio = riskVal > 0 ? (rewardVal / riskVal).toFixed(2) : "0.00";
+            const riskPct = ((riskVal / cap) * 100).toFixed(2);
+
+            document.getElementById('res-risk').innerText = `-$${riskVal.toFixed(2)}`;
+            document.getElementById('res-reward').innerText = `+$${rewardVal.toFixed(2)}`;
+            document.getElementById('res-pct').innerText = `${riskPct}%`;
+            document.getElementById('res-margin').innerText = lev >= 999999 ? '~$0.00 (Unlimited)' : `$${margin.toFixed(2)}`;
+            document.getElementById('summary').innerText = `R:R RATIO: 1:${ratio}`;
+            document.getElementById('results').style.display = 'block';
+        }
+    </script>
+</body>
+</html>
+        
